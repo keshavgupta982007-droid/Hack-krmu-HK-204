@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KrishiRakshak AI - Digital Doctor for Farmers</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(to right, #2e7d32, #66bb6a);
+    color: white;
+    text-align: center;
+    padding: 20px;
+}
+
+.lang-bar {
+    max-width: 450px;
+    margin: 10px auto;
+    text-align: right;
+    color: white;
+}
+
+.lang-bar label {
+    margin-right: 8px;
+    font-weight: bold;
+}
+
+.lang-bar select {
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: none;
+}
+
+.container {
+    background: white;
+    color: black;
+    padding: 20px;
+    border-radius: 10px;
+    max-width: 450px;
+    margin: auto;
+    box-shadow: 0 0 15px rgba(0,0,0,0.3);
+}
+
+h1 {
+    color: #2e7d32;
+}
+
+input[type="file"] {
+    margin: 15px 0;
+}
+
+button {
+    padding: 10px 15px;
+    margin: 10px 5px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.analyze-btn {
+    background: #2e7d32;
+    color: white;
+}
+
+.speak-btn {
+    background: #1976d2;
+    color: white;
+}
+
+.copy-btn {
+    background: #ef6c00;
+    color: white;
+}
+
+#result {
+    margin-top: 20px;
+    display: none;
+    text-align: left;
+}
+
+.loading {
+    color: orange;
+    font-weight: bold;
+}
+
+img {
+    max-width: 100%;
+    border-radius: 10px;
+    margin-top: 10px;
+}
+</style>
+</head>
+<body>
+
+<div class="lang-bar">
+  <label for="languageSelect">Language:</label>
+  <select id="languageSelect">
+    <option value="en">English</option>
+    <option value="hi">हिन्दी</option>
+    <option value="pa">ਪੰਜਾਬੀ</option>
+  </select>
+</div>
+
+<div class="container">
+
+<h1 id="title">🌱 KrishiRakshak AI</h1>
+<p id="subtitle">Digital Doctor for Farmers</p>
+
+<input type="file" id="imageInput" accept="image/*">
+<br>
+
+<button class="analyze-btn" id="analyzeBtn" onclick="analyzeImage()">Analyze Crop</button>
+
+<br>
+
+<img id="preview" style="display:none;">
+
+<div id="loading" class="loading"></div>
+
+<div id="result">
+
+<h3 id="resultTitle">Disease Diagnosis</h3>
+
+<p><strong>Disease:</strong> <span id="disease"></span></p>
+
+<p><strong>Treatment:</strong></p>
+<p id="treatment"></p>
+
+<p><strong>7-Day Action Plan:</strong></p>
+<p id="plan"></p>
+
+<button class="speak-btn" id="speakBtn" onclick="speakResult()">🔊 Speak</button>
+
+<button class="copy-btn" id="copyBtn" onclick="copyResult()">📋 Copy</button>
+
+</div>
+
+</div>
+
+<script>
+// Disease database (simulated AI output)
+const diseaseDatabase = [
+  {
+    name: "Early Blight",
+    treatment: "Apply Mancozeb fungicide every 7 days. Avoid overhead watering.",
+    plan: "Day 1: Apply Mancozeb spray\nDay 3: Reduce moisture\nDay 5: Remove infected leaves\nDay 7: Inspect crop condition"
+  },
+  {
+    name: "Leaf Spot",
+    treatment: "Use Copper-based fungicide spray.",
+    plan: "Day 1: Apply Copper spray\nDay 3: Remove damaged leaves\nDay 5: Improve airflow\nDay 7: Monitor plant"
+  },
+  {
+    name: "Powdery Mildew",
+    treatment: "Apply Sulfur fungicide.",
+    plan: "Day 1: Spray Sulfur fungicide\nDay 3: Reduce humidity\nDay 5: Remove infected areas\nDay 7: Recheck plant"
+  },
+  {
+    name: "Healthy Plant",
+    treatment: "No disease detected. Maintain proper watering and sunlight.",
+    plan: "Day 1: Monitor crop\nDay 3: Maintain watering\nDay 5: Check soil nutrients\nDay 7: Continue observation"
+  }
+];
+
+let finalResultText = "";
+let currentLang = 'en';
+
+const translations = {
+  en: {
+    title: '🌱 KrishiRakshak AI',
+    subtitle: 'Digital Doctor for Farmers',
+    analyzeBtn: 'Analyze Crop',
+    speakBtn: '🔊 Speak',
+    copyBtn: '📋 Copy',
+    resultTitle: 'Disease Diagnosis',
+    uploadAlert: 'Please upload an image first.',
+    analyzing: 'Analyzing crop using AI...',
+    resultCopied: 'Result copied successfully!'
+  },
+  hi: {
+    title: '🌱 कृषिरक्षक एआई',
+    subtitle: 'किसानों के लिए डिजिटल डॉक्टर',
+    analyzeBtn: 'फसल विश्लेषण',
+    speakBtn: '🔊 सुनें',
+    copyBtn: '📋 कॉपी करें',
+    resultTitle: 'रोग निदान',
+    uploadAlert: 'कृपया पहले एक छवि अपलोड करें।',
+    analyzing: 'एआई का उपयोग कर फसल का विश्लेषण...',
+    resultCopied: 'परिणाम सफलतापूर्वक कॉपी किया गया!'
+  },
+  pa: {
+    title: '🌱 ਕਿਸਾਨ ਰੱਖਿਆ ਏਆਈ',
+    subtitle: 'ਕਿਸਾਨਾਂ ਲਈ ਡਿਜੀਟਲ ਡਾਕਟਰ',
+    analyzeBtn: 'ਫਸਲ ਵਿਸ਼ਲੇਸ਼ਣ',
+    speakBtn: '🔊 ਸੁਣੋ',
+    copyBtn: '📋 ਕਾਪੀ ਕਰੋ',
+    resultTitle: 'ਰੋਗ ਨਿਰਧਾਰਣ',
+    uploadAlert: 'ਕਿਰਪਾ ਕਰਕੇ ਪਹਿਲਾਂ ਇਕ ਚਿੱਤਰ ਅਪਲੋਡ ਕਰੋ।',
+    analyzing: 'ਏਆਈ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਫਸਲ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ...',
+    resultCopied: 'ਨਤੀਜਾ ਸਫਲਤਾਪੂਰਵਕ ਕਾਪੀ ਕੀਤਾ ਗਿਆ!'
+  }
+};
+
+const speechLangMap = { en: 'en-IN', hi: 'hi-IN', pa: 'pa-IN' };
+
+// Update UI text based on selected language
+function updateLanguageUI(lang){
+  currentLang = lang;
+  const t = translations[lang] || translations.en;
+  document.getElementById('title').innerText = t.title;
+  document.getElementById('subtitle').innerText = t.subtitle;
+  document.getElementById('analyzeBtn').innerText = t.analyzeBtn;
+  document.getElementById('speakBtn').innerText = t.speakBtn;
+  document.getElementById('copyBtn').innerText = t.copyBtn;
+  document.getElementById('resultTitle').innerText = t.resultTitle;
+  document.documentElement.lang = lang;
+}
+
+// Initialize language selector
+document.getElementById('languageSelect').addEventListener('change', function(e){
+  updateLanguageUI(e.target.value);
+});
+
+// Set initial UI language
+updateLanguageUI(currentLang);
+
+// Show preview
+document.getElementById("imageInput").addEventListener("change", function(event){
+  const file = event.target.files[0];
+  if(file){
+    const reader = new FileReader();
+    reader.onload = function(e){
+      const preview = document.getElementById("preview");
+      preview.src = e.target.result;
+      preview.style.display = "block";
+    }
+    reader.readAsDataURL(file);
+  }
+});
+
+// Analyze image (simulated AI)
+function analyzeImage(){
+  const file = document.getElementById("imageInput").files[0];
+  if(!file){
+    alert(translations[currentLang].uploadAlert);
+    return;
+  }
+  document.getElementById("loading").innerText = translations[currentLang].analyzing;
+  document.getElementById("result").style.display = "none";
+  setTimeout(function(){
+    const randomDisease = diseaseDatabase[Math.floor(Math.random() * diseaseDatabase.length)];
+    document.getElementById("disease").innerText = randomDisease.name;
+    document.getElementById("treatment").innerText = randomDisease.treatment;
+    document.getElementById("plan").innerText = randomDisease.plan;
+    finalResultText = "Disease: " + randomDisease.name + ". " + "Treatment: " + randomDisease.treatment + ". " + "Action Plan: " + randomDisease.plan;
+    document.getElementById("loading").innerText = "";
+    document.getElementById("result").style.display = "block";
+  }, 1200);
+}
+
+// Speaker function
+function speakResult(){
+  const speech = new SpeechSynthesisUtterance(finalResultText);
+  speech.lang = speechLangMap[currentLang] || 'en-IN';
+  window.speechSynthesis.speak(speech);
+}
+
+// Copy function
+function copyResult(){
+  navigator.clipboard.writeText(finalResultText);
+  alert(translations[currentLang].resultCopied);
+}
+</script>
+
+</body>
+</html>
